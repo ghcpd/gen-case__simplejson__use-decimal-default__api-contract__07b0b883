@@ -1,0 +1,1395 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `d2f8d965-677e-43bb-a605-f14ef81efe44`  
+> - **Started:** 4/27/2026, 12:49:22 PM  
+> - **Duration:** 2m 33s  
+> - **Exported:** 4/27/2026, 12:51:55 PM  
+
+---
+
+<sub>⏱️ 2s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_682eb425.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_682eb425.txt.**
+
+/tmp/prompt_682eb425.txt
+
+<details>
+<summary>66 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: simplejson/simplejson
+7. - Local repo: /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo  (read & edit files here)
+8. - Docker container: bugbash-d8cc447a  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## Numbers coming back as Decimal after upgrading simplejson
+12. 
+13. **Description**
+14. 
+15. After upgrading simplejson to the latest version, my application broke in several places. It seems like loading JSON with floating point numbers now returns some kind of high-precision decimal type instead of regular Python floats.
+16. 
+17. I first noticed this when our test suite started failing — we have integration tests that round-trip data through JSON (dump then load) and compare the result. Everything was working fine on the previous release. After upgrading today, any JSON document containing decimal numbers comes back as a different type. Comparisons like `result == original_data` now fail even though the numeric values look the same.
+18. 
+19. The downstream impact is pretty bad:
+20. - Our data pipeline does arithmetic on the loaded values and now throws TypeErrors because you apparently can't mix these decimal objects with regular floats in numpy
+21. - Our API response validation is failing because the deserialized numbers don't match the expected types
+22. - CI is completely red across three different projects
+23. 
+24. **Environment**
+25. - Python 3.12.3
+26. - simplejson latest (just pip installed today)
+27. - Ubuntu 22.04
+28. - Also reproduced on macOS with Python 3.11
+29. 
+30. **Steps to Reproduce**
+31. 
+32. Basically just load any JSON that has a float in it. The returned values are no longer plain floats. I think something might have changed in how the library initializes its number parsing — maybe a dependency on the `decimal` module got pulled in somehow?
+33. 
+34. **My guess**
+35. 
+36. I'm wondering if this is related to some locale or encoding change, or maybe a new dependency version that changed how numbers are parsed? We haven't changed anything on our end — literally just bumped the simplejson version. Could there be a compatibility issue with newer Python versions? I saw some chatter about Python 3.12 changing something with number handling but I'm not sure if that's related.
+37. 
+38. It would be great if there was at least a deprecation warning before changing the return types — this broke a lot of downstream code silently.
+39. 
+40. ## Setup (if needed)
+41. ```bash
+42. docker exec bugbash-d8cc447a bash -c "cd /repo && pip install -e ."
+43. ```
+44. 
+45. ## Testing
+46. Files are bind-mounted — edits in /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo are immediately visible
+47. in the container. No sync step is needed.
+48. ```bash
+49. docker exec bugbash-d8cc447a bash -c "cd /repo && python3 -m pytest simplejson/tests/test_dump.py::TestDictEncodingPaths::test_mixed_value_types simplejson/tests/test_float.py::TestFloat::test_float_range simplejson/tests/test_float.py::TestFloat::test_floats -xvs"
+50. ```
+51. 
+52. ## Workflow
+53. 1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo.
+54.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+55. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+56. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo.
+57. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+58.    docker exec bugbash-d8cc447a bash -c "cd /repo && python3 -m pytest simplejson/tests/test_dump.py::TestDictEncodingPaths::test_mixed_value_types simplejson/tests/test_float.py::TestFloat::test_float_range simplejson/tests/test_float.py::TestFloat::test_floats -xvs"
+59. 5. **Iterate** until all tests pass.
+60. 6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo && git diff` to output the final patch.
+61. 
+62. IMPORTANT:
+63. - Only modify files necessary to fix the bug.
+64. - Do NOT refactor or change unrelated code.
+65. - Ensure ALL existing tests still pass.
+66.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### 💬 Copilot
+
+I’ve got the issue brief; next I’m tracing where number parsing defaults are wired so I can fix the behavior at the source instead of patching symptoms.
+
+---
+
+<sub>⏱️ 20s</sub>
+
+### ✅ `rg`
+
+**use_decimal|parse_float|Decimal**
+
+"use_decimal|parse_float|Decimal" in *.py (simplejson)
+
+<details>
+<summary>90 matches</summary>
+
+```
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/scanner.py:34:    parse_float = context.parse_float
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/scanner.py:67:                res = parse_float(integer + (frac or '') + (exp or ''))
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:70:    >>> from decimal import Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:71:    >>> json.loads('1.1', parse_float=Decimal) == Decimal('1.1')
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:130:from decimal import Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:176:         encoding='utf-8', default=None, use_decimal=True,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:214:    If *use_decimal* is true (default: ``True``) then decimal.Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:265:        encoding == 'utf-8' and default is None and use_decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:279:            default=default, use_decimal=use_decimal,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:298:          encoding='utf-8', default=None, use_decimal=True,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:342:    If *use_decimal* is true (default: ``True``) then decimal.Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:391:        encoding == 'utf-8' and default is None and use_decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:405:        use_decimal=use_decimal,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:421:def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:423:        use_decimal=True, allow_nan=False, array_hook=None, **kw):
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:445:    *parse_float*, if specified, will be called with the string of every
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:448:    for JSON floats (e.g. :class:`decimal.Decimal`).
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:458:    If *use_decimal* is true (default: ``True``) then it implies
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:459:    parse_float=decimal.Decimal for parity with ``dump``.
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:474:        parse_float=parse_float, parse_int=parse_int,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:476:        use_decimal=use_decimal, allow_nan=allow_nan,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:480:def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:482:        use_decimal=True, allow_nan=False, array_hook=None, **kw):
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:504:    *parse_float*, if specified, will be called with the string of every
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:507:    for JSON floats (e.g. :class:`decimal.Decimal`).
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:518:    If *use_decimal* is true (default: ``True``) then it implies
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:519:    parse_float=decimal.Decimal for parity with ``dump``.
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:533:            parse_int is None and parse_float is None and
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:537:        if not use_decimal:
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:539:        # use_decimal=True (default): need parse_float=Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:548:    if parse_float is not None:
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:549:        kw['parse_float'] = parse_float
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:554:    if use_decimal:
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:555:        if parse_float is not None and parse_float is not Decimal:
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:556:            raise TypeError("use_decimal=True implies parse_float=Decimal")
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:557:        kw['parse_float'] = Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/decoder.py:323:    def __init__(self, encoding=None, object_hook=None, parse_float=None,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/decoder.py:349:        *parse_float*, if specified, will be called with the string of every
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/decoder.py:352:        for JSON floats (e.g. :class:`decimal.Decimal`).
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/decoder.py:378:        self.parse_float = parse_float or float
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:2:from decimal import Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:8:class TestDecimal(TestCase):
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:24:        for d in map(Decimal, self.NUMS):
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:25:            self.assertEqual(self.dumps(d, use_decimal=True), str(d))
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:29:            self.assertEqual(self.loads(s, parse_float=Decimal), Decimal(s))
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:32:        for d in map(Decimal, self.NUMS):
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:36:                    self.dumps(v, use_decimal=True), parse_float=Decimal),
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:40:        for d in map(Decimal, self.NUMS):
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:41:            # The type might not be the same (int and Decimal) but they
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:46:                        self.dumps(v, use_decimal=True), parse_float=Decimal),
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:50:        d = Decimal('1.1')
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:51:        # use_decimal=True is the default
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:52:        self.assertRaises(TypeError, json.dumps, d, use_decimal=False)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:54:        self.assertEqual('1.1', json.dumps(d, use_decimal=True))
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:56:                          use_decimal=False)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:61:        json.dump(d, sio, use_decimal=True)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:67:        global Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:68:        Decimal = reload_module(decimal).Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decimal.py:70:        simplejson.encoder.Decimal = Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_iterable.py:57:            decimal.Decimal, True,  # iterable_as_array=True
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_subclass.py:4:from decimal import Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_subclass.py:18:# class AlternateDecimal(Decimal):
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_subclass.py:34:    # NOTE: Decimal subclasses are not supported as-is
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_subclass.py:36:    #     self.assertEqual(json.dumps(AlternateDecimal('1.0')), '1.0')
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_subclass.py:37:    #     self.assertEqual(json.dumps(AlternateDecimal('-1.0')), '-1.0')
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decode.py:20:        rval = json.loads('1.1', parse_float=decimal.Decimal)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decode.py:21:        self.assertTrue(isinstance(rval, decimal.Decimal))
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decode.py:22:        self.assertEqual(rval, decimal.Decimal('1.1'))
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_speedups.py:55:                None, None, 'utf-8', False, False, decimal.Decimal, False)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_speedups.py:65:                None, None, 'utf-8', False, False, decimal.Decimal, False)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_speedups.py:77:        self.assertRaises(ZeroDivisionError, test, 'use_decimal')
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:6:# Do not import Decimal directly to avoid reload issues
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:229:                 use_decimal=True, namedtuple_as_object=True,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:278:        If use_decimal is true (default: ``True``), ``decimal.Decimal`` will
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:280:        with ``parse_float=decimal.Decimal``.
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:320:        self.use_decimal = use_decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:448:                self.skipkeys, self.allow_nan, key_memo, self.use_decimal,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:452:                self.ignore_nan, decimal.Decimal, self.iterable_as_array)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:457:                self.skipkeys, self.use_decimal,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:461:                self.iterable_as_array, Decimal=decimal.Decimal)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:534:            self.skipkeys, self.use_decimal,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:538:            self.iterable_as_array, Decimal=decimal.Decimal)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:547:        _use_decimal, _namedtuple_as_object, _tuple_as_array,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:555:        Decimal=None,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:567:    if _use_decimal and Decimal is None:
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:568:        Decimal = decimal.Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:647:                elif _use_decimal and isinstance(value, Decimal):
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:707:        elif _use_decimal and isinstance(key, Decimal):
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:779:                elif _use_decimal and isinstance(value, Decimal):
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:855:                elif _use_decimal and isinstance(o, Decimal):
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 21s</sub>
+
+### ✅ `bash`
+
+**Run targeted baseline tests in container**
+
+$ cd /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo && docker exec bugbash-d8cc447a bash -lc 'cd /repo && python3 -m pytest simplejson/tests/test_dump.py::TestDictEncodingPaths::test_mixed_value_types simplejson/tests/test_float.py::TestFloat::test_float_range simplejson/tests/test_float.py::TestFloat::test_floats -xvs'
+
+<details>
+<summary>38 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.0.3, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 3 items
+
+simplejson/tests/test_dump.py::TestDictEncodingPaths::test_mixed_value_types FAILED
+
+=================================== FAILURES ===================================
+_________________ TestDictEncodingPaths.test_mixed_value_types _________________
+
+self = <simplejson.tests.test_dump.TestDictEncodingPaths testMethod=test_mixed_value_types>
+
+    def test_mixed_value_types(self):
+        """All JSON value types as dict values."""
+        d = {
+            "str": "hello",
+            "int": 42,
+            "float": 3.14,
+            "bool": True,
+            "null": None,
+            "list": [1, 2, 3],
+            "dict": {"nested": True},
+        }
+        result = json.loads(json.dumps(d, sort_keys=True))
+>       self.assertEqual(result, d)
+E       AssertionError: {'bool': True, 'dict': {'nested': True}, 'f[78 chars]llo'} != {'str': 'hello', 'int': 42, 'float': 3.14, [67 chars]rue}}
+E         {'bool': True,
+E          'dict': {'nested': True},
+E       -  'float': Decimal('3.14'),
+E       +  'float': 3.14,
+E          'int': 42,
+E          'list': [1, 2, 3],
+E          'null': None,
+E          'str': 'hello'}
+
+simplejson/tests/test_dump.py:385: AssertionError
+=========================== short test summary info ============================
+FAILED simplejson/tests/test_dump.py::TestDictEncodingPaths::test_mixed_value_types
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.05s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 30s</sub>
+
+### 💬 Copilot
+
+The failure matches the report exactly: plain `loads(dumps(...))` is turning JSON floats into `Decimal`. I’m reading the public API and decoder entry points now to pin down whether the default was flipped in the top-level helpers.
+
+---
+
+<sub>⏱️ 30s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py (lines 410-570)
+
+<details>
+<summary>161 lines</summary>
+
+```
+410.         sort_keys=sort_keys,
+411.         item_sort_key=item_sort_key,
+412.         for_json=for_json,
+413.         ignore_nan=ignore_nan,
+414.         int_as_string_bitcount=int_as_string_bitcount,
+415.         **kw).encode(obj)
+416. 
+417. 
+418. _default_decoder = JSONDecoder()
+419. 
+420. 
+421. def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
+422.         parse_int=None, parse_constant=None, object_pairs_hook=None,
+423.         use_decimal=True, allow_nan=False, array_hook=None, **kw):
+424.     """Deserialize ``fp`` (a ``.read()``-supporting file-like object containing
+425.     a JSON document as `str` or `bytes`) to a Python object.
+426. 
+427.     *encoding* determines the encoding used to interpret any
+428.     `bytes` objects decoded by this instance (``'utf-8'`` by
+429.     default). It has no effect when decoding `str` objects.
+430. 
+431.     *object_hook*, if specified, will be called with the result of every
+432.     JSON object decoded and its return value will be used in place of the
+433.     given :class:`dict`.  This can be used to provide custom
+434.     deserializations (e.g. to support JSON-RPC class hinting).
+435. 
+436.     *object_pairs_hook* is an optional function that will be called with
+437.     the result of any object literal decode with an ordered list of pairs.
+438.     The return value of *object_pairs_hook* will be used instead of the
+439.     :class:`dict`.  This feature can be used to implement custom decoders
+440.     that rely on the order that the key and value pairs are decoded (for
+441.     example, :func:`collections.OrderedDict` will remember the order of
+442.     insertion). If *object_hook* is also defined, the *object_pairs_hook*
+443.     takes priority.
+444. 
+445.     *parse_float*, if specified, will be called with the string of every
+446.     JSON float to be decoded. By default, this is equivalent to
+447.     ``float(num_str)``. This can be used to use another datatype or parser
+448.     for JSON floats (e.g. :class:`decimal.Decimal`).
+449. 
+450.     *parse_int*, if specified, will be called with the string of every
+451.     JSON int to be decoded. By default, this is equivalent to
+452.     ``int(num_str)``.  This can be used to use another datatype or parser
+453.     for JSON integers (e.g. :class:`float`).
+454. 
+455.     *allow_nan*, if True (default false), will allow the parser to
+456.     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``.
+457. 
+458.     If *use_decimal* is true (default: ``True``) then it implies
+459.     parse_float=decimal.Decimal for parity with ``dump``.
+460. 
+461.     *parse_constant*, if specified, will be
+462.     called with one of the following strings: ``'-Infinity'``,
+463.     ``'Infinity'``, ``'NaN'``. Providing *parse_constant* acts as an
+464.     explicit opt-in for parsing these non-standard values, independent
+465.     of *allow_nan*.
+466. 
+467.     To use a custom ``JSONDecoder`` subclass, specify it with the ``cls``
+468.     kwarg. NOTE: You should use *object_hook* or *object_pairs_hook* instead
+469.     of subclassing whenever possible.
+470. 
+471.     """
+472.     return loads(fp.read(),
+473.         encoding=encoding, cls=cls, object_hook=object_hook,
+474.         parse_float=parse_float, parse_int=parse_int,
+475.         parse_constant=parse_constant, object_pairs_hook=object_pairs_hook,
+476.         use_decimal=use_decimal, allow_nan=allow_nan,
+477.         array_hook=array_hook, **kw)
+478. 
+479. 
+480. def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
+481.         parse_int=None, parse_constant=None, object_pairs_hook=None,
+482.         use_decimal=True, allow_nan=False, array_hook=None, **kw):
+483.     """Deserialize ``s`` (a ``str`` or ``unicode`` instance containing a JSON
+484.     document) to a Python object.
+485. 
+486.     *encoding* determines the encoding used to interpret any
+487.     :class:`bytes` objects decoded by this instance (``'utf-8'`` by
+488.     default). It has no effect when decoding :class:`unicode` objects.
+489. 
+490.     *object_hook*, if specified, will be called with the result of every
+491.     JSON object decoded and its return value will be used in place of the
+492.     given :class:`dict`.  This can be used to provide custom
+493.     deserializations (e.g. to support JSON-RPC class hinting).
+494. 
+495.     *object_pairs_hook* is an optional function that will be called with
+496.     the result of any object literal decode with an ordered list of pairs.
+497.     The return value of *object_pairs_hook* will be used instead of the
+498.     :class:`dict`.  This feature can be used to implement custom decoders
+499.     that rely on the order that the key and value pairs are decoded (for
+500.     example, :func:`collections.OrderedDict` will remember the order of
+501.     insertion). If *object_hook* is also defined, the *object_pairs_hook*
+502.     takes priority.
+503. 
+504.     *parse_float*, if specified, will be called with the string of every
+505.     JSON float to be decoded.  By default, this is equivalent to
+506.     ``float(num_str)``. This can be used to use another datatype or parser
+507.     for JSON floats (e.g. :class:`decimal.Decimal`).
+508. 
+509.     *parse_int*, if specified, will be called with the string of every
+510.     JSON int to be decoded.  By default, this is equivalent to
+511.     ``int(num_str)``.  This can be used to use another datatype or parser
+512.     for JSON integers (e.g. :class:`float`).
+513. 
+514.     *allow_nan*, if True (default false), will allow the parser to
+515.     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``
+516.     and enable the use of the deprecated *parse_constant*.
+517. 
+518.     If *use_decimal* is true (default: ``True``) then it implies
+519.     parse_float=decimal.Decimal for parity with ``dump``.
+520. 
+521.     *parse_constant*, if specified, will be
+522.     called with one of the following strings: ``'-Infinity'``,
+523.     ``'Infinity'``, ``'NaN'``. Providing *parse_constant* acts as an
+524.     explicit opt-in for parsing these non-standard values, independent
+525.     of *allow_nan*.
+526. 
+527.     To use a custom ``JSONDecoder`` subclass, specify it with the ``cls``
+528.     kwarg. NOTE: You should use *object_hook* or *object_pairs_hook* instead
+529.     of subclassing whenever possible.
+530. 
+531.     """
+532.     if (cls is None and encoding is None and object_hook is None and
+533.             parse_int is None and parse_float is None and
+534.             parse_constant is None and object_pairs_hook is None
+535.             and array_hook is None
+536.             and not allow_nan and not kw):
+537.         if not use_decimal:
+538.             return _get_default_decoder().decode(s)
+539.         # use_decimal=True (default): need parse_float=Decimal
+540.     if cls is None:
+541.         cls = JSONDecoder
+542.     if object_hook is not None:
+543.         kw['object_hook'] = object_hook
+544.     if object_pairs_hook is not None:
+545.         kw['object_pairs_hook'] = object_pairs_hook
+546.     if array_hook is not None:
+547.         kw['array_hook'] = array_hook
+548.     if parse_float is not None:
+549.         kw['parse_float'] = parse_float
+550.     if parse_int is not None:
+551.         kw['parse_int'] = parse_int
+552.     if parse_constant is not None:
+553.         kw['parse_constant'] = parse_constant
+554.     if use_decimal:
+555.         if parse_float is not None and parse_float is not Decimal:
+556.             raise TypeError("use_decimal=True implies parse_float=Decimal")
+557.         kw['parse_float'] = Decimal
+558.     if allow_nan:
+559.         kw['allow_nan'] = True
+560.     return cls(encoding=encoding, **kw).decode(s)
+561. 
+562. 
+563. def _toggle_speedups(enabled):
+564.     from . import decoder as dec
+565.     from . import encoder as enc
+566.     from . import scanner as scan
+567.     c_make_encoder = _import_c_make_encoder()
+568.     if enabled:
+569.         dec.scanstring = dec.c_scanstring or dec.py_scanstring
+570.         enc.c_make_encoder = c_make_encoder
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 30s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/decoder.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/decoder.py (lines 320-400)
+
+<details>
+<summary>81 lines</summary>
+
+```
+320. 
+321.     """
+322. 
+323.     def __init__(self, encoding=None, object_hook=None, parse_float=None,
+324.             parse_int=None, parse_constant=None, strict=True,
+325.             object_pairs_hook=None, allow_nan=False,
+326.             array_hook=None):
+327.         """
+328.         *encoding* determines the encoding used to interpret any
+329.         :class:`str` objects decoded by this instance (``'utf-8'`` by
+330.         default).  It has no effect when decoding :class:`unicode` objects.
+331. 
+332.         Note that currently only encodings that are a superset of ASCII work,
+333.         strings of other encodings should be passed in as :class:`unicode`.
+334. 
+335.         *object_hook*, if specified, will be called with the result of every
+336.         JSON object decoded and its return value will be used in place of the
+337.         given :class:`dict`.  This can be used to provide custom
+338.         deserializations (e.g. to support JSON-RPC class hinting).
+339. 
+340.         *object_pairs_hook* is an optional function that will be called with
+341.         the result of any object literal decode with an ordered list of pairs.
+342.         The return value of *object_pairs_hook* will be used instead of the
+343.         :class:`dict`.  This feature can be used to implement custom decoders
+344.         that rely on the order that the key and value pairs are decoded (for
+345.         example, :func:`collections.OrderedDict` will remember the order of
+346.         insertion). If *object_hook* is also defined, the *object_pairs_hook*
+347.         takes priority.
+348. 
+349.         *parse_float*, if specified, will be called with the string of every
+350.         JSON float to be decoded.  By default, this is equivalent to
+351.         ``float(num_str)``. This can be used to use another datatype or parser
+352.         for JSON floats (e.g. :class:`decimal.Decimal`).
+353. 
+354.         *parse_int*, if specified, will be called with the string of every
+355.         JSON int to be decoded.  By default, this is equivalent to
+356.         ``int(num_str)``.  This can be used to use another datatype or parser
+357.         for JSON integers (e.g. :class:`float`).
+358. 
+359.         *allow_nan*, if True (default false), will allow the parser to
+360.         accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``.
+361. 
+362.         *parse_constant*, if specified, will be
+363.         called with one of the following strings: ``'-Infinity'``,
+364.         ``'Infinity'``, ``'NaN'``. It is not recommended to use this feature,
+365.         as it is rare to parse non-compliant JSON containing these values.
+366. 
+367.         *strict* controls the parser's behavior when it encounters an
+368.         invalid control character in a string. The default setting of
+369.         ``True`` means that unescaped control characters are parse errors, if
+370.         ``False`` then control characters will be allowed in strings.
+371. 
+372.         """
+373.         if encoding is None:
+374.             encoding = DEFAULT_ENCODING
+375.         self.encoding = encoding
+376.         self.object_hook = object_hook
+377.         self.object_pairs_hook = object_pairs_hook
+378.         self.parse_float = parse_float or float
+379.         self.parse_int = parse_int or bounded_int
+380.         if parse_constant is not None:
+381.             self.parse_constant = parse_constant
+382.         elif allow_nan:
+383.             self.parse_constant = _CONSTANTS.__getitem__
+384.         else:
+385.             self.parse_constant = None
+386.         self.strict = strict
+387.         self.array_hook = array_hook
+388.         self.parse_object = JSONObject
+389.         self.parse_array = JSONArray
+390.         self.parse_string = scanstring
+391.         self.memo = {}
+392.         self.scan_once = make_scanner(self)
+393. 
+394.     def decode(self, s, _w=WHITESPACE.match, _PY3=PY3):
+395.         """Return the Python representation of ``s`` (a ``str`` or ``unicode``
+396.         instance containing a JSON document)
+397. 
+398.         """
+399.         if _PY3 and isinstance(s, bytes):
+400.             s = str(s, self.encoding)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 30s</sub>
+
+### ✅ `rg`
+
+**use_decimal=True.*default|use_decimal=False.*default|changed.*use_decimal|loads\(|load\(**
+
+"use_decimal=True.*default|use_decimal=False.*default|changed.*use_decimal|loads\(|load\(" (CHANGES.txt, README.rst)
+
+```
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/CHANGES.txt:147:* New ``array_hook`` parameter for ``loads()``, ``load()``, and
+```
+
+
+---
+
+<sub>⏱️ 48s</sub>
+
+### 💬 Copilot
+
+I found the mismatch: `JSONDecoder` still defaults floats to `float`, but the top-level `load`/`loads` helpers were changed to `use_decimal=True` and then forcibly inject `parse_float=Decimal`. That makes the public convenience API disagree with the decoder’s normal default.
+
+---
+
+<sub>⏱️ 48s</sub>
+
+### ✅ `rg`
+
+**use_decimal.*default: ``True``|use_decimal=True.*loads|parse_float=decimal\.Decimal for parity|Numbers coming back|decimal.Decimal**
+
+"use_decimal.*default: ``True``|use_decimal=True.*loads|parse_float=decimal\.Decimal for parity|Numbers coming back|decimal.Decimal" in *.{py,rst,txt}
+
+<details>
+<summary>31 matches</summary>
+
+```
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:214:    If *use_decimal* is true (default: ``True``) then decimal.Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:342:    If *use_decimal* is true (default: ``True``) then decimal.Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:448:    for JSON floats (e.g. :class:`decimal.Decimal`).
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:458:    If *use_decimal* is true (default: ``True``) then it implies
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:459:    parse_float=decimal.Decimal for parity with ``dump``.
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:507:    for JSON floats (e.g. :class:`decimal.Decimal`).
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:518:    If *use_decimal* is true (default: ``True``) then it implies
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:519:    parse_float=decimal.Decimal for parity with ``dump``.
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/decoder.py:352:        for JSON floats (e.g. :class:`decimal.Decimal`).
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/tsan_stress_simplejson.py:170:        decimal.Decimal,                    # Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:278:        If use_decimal is true (default: ``True``), ``decimal.Decimal`` will
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:280:        with ``parse_float=decimal.Decimal``.
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:452:                self.ignore_nan, decimal.Decimal, self.iterable_as_array)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:461:                self.iterable_as_array, Decimal=decimal.Decimal)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:538:            self.iterable_as_array, Decimal=decimal.Decimal)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/encoder.py:568:        Decimal = decimal.Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/final_prompt.txt:11:## Numbers coming back as Decimal after upgrading simplejson
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst:99:    >>> json.loads('1.1', parse_float=decimal.Decimal) == decimal.Decimal('1.1')
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst:268:    If *use_decimal* is true (default: ``True``) then :class:`decimal.Decimal`
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst:405:    (e.g. :class:`decimal.Decimal`).
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst:417:        (e.g. :class:`decimal.Decimal`)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst:420:    :class:`decimal.Decimal`. This is a convenience for parity with the
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst:515:   (e.g. :class:`decimal.Decimal`).
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst:527:        (e.g. :class:`decimal.Decimal`)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst:939::class:`decimal.Decimal`.
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decode.py:20:        rval = json.loads('1.1', parse_float=decimal.Decimal)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decode.py:21:        self.assertTrue(isinstance(rval, decimal.Decimal))
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_decode.py:22:        self.assertEqual(rval, decimal.Decimal('1.1'))
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_speedups.py:55:                None, None, 'utf-8', False, False, decimal.Decimal, False)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_speedups.py:65:                None, None, 'utf-8', False, False, decimal.Decimal, False)
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/tests/test_iterable.py:57:            decimal.Decimal, True,  # iterable_as_array=True
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 48s</sub>
+
+### ✅ `bash`
+
+**Inspect history around load defaults**
+
+$ cd /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo && git --no-pager blame -L 421,560 simplejson/__init__.py | sed -n '1,160p'
+
+<details>
+<summary>141 lines</summary>
+
+```
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 421) def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 422)         parse_int=None, parse_constant=None, object_pairs_hook=None,
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 423)         use_decimal=True, allow_nan=False, array_hook=None, **kw):
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 424)     """Deserialize ``fp`` (a ``.read()``-supporting file-like object containing
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 425)     a JSON document as `str` or `bytes`) to a Python object.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 426) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 427)     *encoding* determines the encoding used to interpret any
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 428)     `bytes` objects decoded by this instance (``'utf-8'`` by
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 429)     default). It has no effect when decoding `str` objects.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 430) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 431)     *object_hook*, if specified, will be called with the result of every
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 432)     JSON object decoded and its return value will be used in place of the
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 433)     given :class:`dict`.  This can be used to provide custom
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 434)     deserializations (e.g. to support JSON-RPC class hinting).
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 435) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 436)     *object_pairs_hook* is an optional function that will be called with
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 437)     the result of any object literal decode with an ordered list of pairs.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 438)     The return value of *object_pairs_hook* will be used instead of the
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 439)     :class:`dict`.  This feature can be used to implement custom decoders
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 440)     that rely on the order that the key and value pairs are decoded (for
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 441)     example, :func:`collections.OrderedDict` will remember the order of
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 442)     insertion). If *object_hook* is also defined, the *object_pairs_hook*
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 443)     takes priority.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 444) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 445)     *parse_float*, if specified, will be called with the string of every
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 446)     JSON float to be decoded. By default, this is equivalent to
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 447)     ``float(num_str)``. This can be used to use another datatype or parser
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 448)     for JSON floats (e.g. :class:`decimal.Decimal`).
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 449) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 450)     *parse_int*, if specified, will be called with the string of every
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 451)     JSON int to be decoded. By default, this is equivalent to
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 452)     ``int(num_str)``.  This can be used to use another datatype or parser
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 453)     for JSON integers (e.g. :class:`float`).
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 454) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 455)     *allow_nan*, if True (default false), will allow the parser to
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 456)     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 457) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 458)     If *use_decimal* is true (default: ``True``) then it implies
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 459)     parse_float=decimal.Decimal for parity with ``dump``.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 460) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 461)     *parse_constant*, if specified, will be
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 462)     called with one of the following strings: ``'-Infinity'``,
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 463)     ``'Infinity'``, ``'NaN'``. Providing *parse_constant* acts as an
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 464)     explicit opt-in for parsing these non-standard values, independent
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 465)     of *allow_nan*.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 466) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 467)     To use a custom ``JSONDecoder`` subclass, specify it with the ``cls``
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 468)     kwarg. NOTE: You should use *object_hook* or *object_pairs_hook* instead
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 469)     of subclassing whenever possible.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 470) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 471)     """
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 472)     return loads(fp.read(),
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 473)         encoding=encoding, cls=cls, object_hook=object_hook,
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 474)         parse_float=parse_float, parse_int=parse_int,
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 475)         parse_constant=parse_constant, object_pairs_hook=object_pairs_hook,
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 476)         use_decimal=use_decimal, allow_nan=allow_nan,
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 477)         array_hook=array_hook, **kw)
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 478) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 479) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 480) def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 481)         parse_int=None, parse_constant=None, object_pairs_hook=None,
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 482)         use_decimal=True, allow_nan=False, array_hook=None, **kw):
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 483)     """Deserialize ``s`` (a ``str`` or ``unicode`` instance containing a JSON
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 484)     document) to a Python object.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 485) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 486)     *encoding* determines the encoding used to interpret any
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 487)     :class:`bytes` objects decoded by this instance (``'utf-8'`` by
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 488)     default). It has no effect when decoding :class:`unicode` objects.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 489) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 490)     *object_hook*, if specified, will be called with the result of every
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 491)     JSON object decoded and its return value will be used in place of the
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 492)     given :class:`dict`.  This can be used to provide custom
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 493)     deserializations (e.g. to support JSON-RPC class hinting).
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 494) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 495)     *object_pairs_hook* is an optional function that will be called with
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 496)     the result of any object literal decode with an ordered list of pairs.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 497)     The return value of *object_pairs_hook* will be used instead of the
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 498)     :class:`dict`.  This feature can be used to implement custom decoders
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 499)     that rely on the order that the key and value pairs are decoded (for
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 500)     example, :func:`collections.OrderedDict` will remember the order of
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 501)     insertion). If *object_hook* is also defined, the *object_pairs_hook*
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 502)     takes priority.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 503) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 504)     *parse_float*, if specified, will be called with the string of every
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 505)     JSON float to be decoded.  By default, this is equivalent to
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 506)     ``float(num_str)``. This can be used to use another datatype or parser
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 507)     for JSON floats (e.g. :class:`decimal.Decimal`).
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 508) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 509)     *parse_int*, if specified, will be called with the string of every
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 510)     JSON int to be decoded.  By default, this is equivalent to
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 511)     ``int(num_str)``.  This can be used to use another datatype or parser
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 512)     for JSON integers (e.g. :class:`float`).
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 513) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 514)     *allow_nan*, if True (default false), will allow the parser to
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 515)     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 516)     and enable the use of the deprecated *parse_constant*.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 517) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 518)     If *use_decimal* is true (default: ``True``) then it implies
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 519)     parse_float=decimal.Decimal for parity with ``dump``.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 520) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 521)     *parse_constant*, if specified, will be
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 522)     called with one of the following strings: ``'-Infinity'``,
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 523)     ``'Infinity'``, ``'NaN'``. Providing *parse_constant* acts as an
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 524)     explicit opt-in for parsing these non-standard values, independent
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 525)     of *allow_nan*.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 526) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 527)     To use a custom ``JSONDecoder`` subclass, specify it with the ``cls``
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 528)     kwarg. NOTE: You should use *object_hook* or *object_pairs_hook* instead
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 529)     of subclassing whenever possible.
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 530) 
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 531)     """
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 532)     if (cls is None and encoding is None and object_hook is None and
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 533)             parse_int is None and parse_float is None and
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 534)             parse_constant is None and object_pairs_hook is None
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 535)             and array_hook is None
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 536)             and not allow_nan and not kw):
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 537)         if not use_decimal:
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 538)             return _get_default_decoder().decode(s)
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 539)         # use_decimal=True (default): need parse_float=Decimal
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 540)     if cls is None:
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 541)         cls = JSONDecoder
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 542)     if object_hook is not None:
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 543)         kw['object_hook'] = object_hook
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 544)     if object_pairs_hook is not None:
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 545)         kw['object_pairs_hook'] = object_pairs_hook
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 546)     if array_hook is not None:
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 547)         kw['array_hook'] = array_hook
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 548)     if parse_float is not None:
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 549)         kw['parse_float'] = parse_float
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 550)     if parse_int is not None:
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 551)         kw['parse_int'] = parse_int
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 552)     if parse_constant is not None:
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 553)         kw['parse_constant'] = parse_constant
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 554)     if use_decimal:
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 555)         if parse_float is not None and parse_float is not Decimal:
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 556)             raise TypeError("use_decimal=True implies parse_float=Decimal")
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 557)         kw['parse_float'] = Decimal
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 558)     if allow_nan:
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 559)         kw['allow_nan'] = True
+^d63f49c (Copilot CLI 2026-04-27 12:49:08 +0000 560)     return cls(encoding=encoding, **kw).decode(s)
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 1s</sub>
+
+### 💬 Copilot
+
+The history confirms this wasn’t an old behavior in the codebase here—it was introduced right on these `load`/`loads` signatures. I’m reverting the default to the decoder’s longstanding float behavior and updating the matching API docs.
+
+---
+
+<sub>⏱️ 1m 1s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst (lines 390-430)
+
+<details>
+<summary>41 lines</summary>
+
+```
+390.     *object_hook* will be used instead of the :class:`dict`.  This feature can be used
+391.     to implement custom decoders (e.g. `JSON-RPC <http://www.jsonrpc.org>`_
+392.     class hinting).
+393. 
+394.     *object_pairs_hook* is an optional function that will be called with the
+395.     result of any object literal decode with an ordered list of pairs.  The
+396.     return value of *object_pairs_hook* will be used instead of the
+397.     :class:`dict`.  This feature can be used to implement custom decoders that
+398.     rely on the order that the key and value pairs are decoded (for example,
+399.     :class:`collections.OrderedDict` will remember the order of insertion). If
+400.     *object_hook* is also defined, the *object_pairs_hook* takes priority.
+401. 
+402.     *parse_float*, if specified, will be called with the string of every JSON
+403.     float to be decoded.  By default, this is equivalent to ``float(num_str)``.
+404.     This can be used to use another datatype or parser for JSON floats
+405.     (e.g. :class:`decimal.Decimal`).
+406. 
+407.     *parse_int*, if specified, will be called with the string of every JSON int
+408.     to be decoded.  By default, this is equivalent to ``int(num_str)``.  This can
+409.     be used to use another datatype or parser for JSON integers
+410.     (e.g. :class:`float`).
+411. 
+412.     .. versionchanged:: 3.19.0
+413.         The integer to string conversion length limitation introduced in
+414.         Python 3.11 has been backported. An attempt to parse an integer
+415.         with more than 4300 digits will result in an exception unless a
+416.         suitable alternative parser is specified
+417.         (e.g. :class:`decimal.Decimal`)
+418. 
+419.     If *use_decimal* is true (default: ``False``) then *parse_float* is set to
+420.     :class:`decimal.Decimal`. This is a convenience for parity with the
+421.     :func:`dump` parameter.
+422. 
+423.     If *iterable_as_array* is true (default: ``False``),
+424.     any object not in the above table that implements ``__iter__()``
+425.     will be encoded as a JSON array.
+426. 
+427.     .. versionchanged:: 3.8.0
+428.         *iterable_as_array* is new in 3.8.0.
+429. 
+430.     To use a custom :class:`JSONDecoder` subclass, specify it with the ``cls``
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 1s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst (lines 505-540)
+
+<details>
+<summary>36 lines</summary>
+
+```
+505.    result of any object literal decode with an ordered list of pairs.  The
+506.    return value of *object_pairs_hook* will be used instead of the
+507.    :class:`dict`.  This feature can be used to implement custom decoders that
+508.    rely on the order that the key and value pairs are decoded (for example,
+509.    :class:`collections.OrderedDict` will remember the order of insertion). If
+510.    *object_hook* is also defined, the *object_pairs_hook* takes priority.
+511. 
+512.    *parse_float*, if specified, will be called with the string of every JSON
+513.    float to be decoded.  By default, this is equivalent to ``float(num_str)``.
+514.    This can be used to use another datatype or parser for JSON floats
+515.    (e.g. :class:`decimal.Decimal`).
+516. 
+517.    *parse_int*, if specified, will be called with the string of every JSON int
+518.    to be decoded.  By default, this is equivalent to ``int(num_str)``.  This can
+519.    be used to use another datatype or parser for JSON integers
+520.    (e.g. :class:`float`).
+521. 
+522.     .. versionchanged:: 3.19.0
+523.         The integer to string conversion length limitation introduced in
+524.         Python 3.11 has been backported. An attempt to parse an integer
+525.         with more than 4300 digits will result in an exception unless a
+526.         suitable alternative parser is specified
+527.         (e.g. :class:`decimal.Decimal`)
+528. 
+529.     *parse_constant*, if specified, will be
+530.     called with one of the following strings: ``'-Infinity'``,
+531.     ``'Infinity'``, ``'NaN'``. It is not recommended to use this feature,
+532.     as it is rare to parse non-compliant JSON containing these values.
+533. 
+534.    *strict* controls the parser's behavior when it encounters an invalid
+535.    control character in a string. The default setting of ``True`` means that
+536.    unescaped control characters are parse errors, if ``False`` then control
+537.    characters will be allowed in strings.
+538. 
+539.    *allow_nan* when True (not the default), the decoder will allow
+540.    ``NaN``, ``Infinity``, and ``-Infinity`` as their corresponding floats.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 1s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py (lines 445-560)
+
+<details>
+<summary>116 lines</summary>
+
+```
+445.     *parse_float*, if specified, will be called with the string of every
+446.     JSON float to be decoded. By default, this is equivalent to
+447.     ``float(num_str)``. This can be used to use another datatype or parser
+448.     for JSON floats (e.g. :class:`decimal.Decimal`).
+449. 
+450.     *parse_int*, if specified, will be called with the string of every
+451.     JSON int to be decoded. By default, this is equivalent to
+452.     ``int(num_str)``.  This can be used to use another datatype or parser
+453.     for JSON integers (e.g. :class:`float`).
+454. 
+455.     *allow_nan*, if True (default false), will allow the parser to
+456.     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``.
+457. 
+458.     If *use_decimal* is true (default: ``True``) then it implies
+459.     parse_float=decimal.Decimal for parity with ``dump``.
+460. 
+461.     *parse_constant*, if specified, will be
+462.     called with one of the following strings: ``'-Infinity'``,
+463.     ``'Infinity'``, ``'NaN'``. Providing *parse_constant* acts as an
+464.     explicit opt-in for parsing these non-standard values, independent
+465.     of *allow_nan*.
+466. 
+467.     To use a custom ``JSONDecoder`` subclass, specify it with the ``cls``
+468.     kwarg. NOTE: You should use *object_hook* or *object_pairs_hook* instead
+469.     of subclassing whenever possible.
+470. 
+471.     """
+472.     return loads(fp.read(),
+473.         encoding=encoding, cls=cls, object_hook=object_hook,
+474.         parse_float=parse_float, parse_int=parse_int,
+475.         parse_constant=parse_constant, object_pairs_hook=object_pairs_hook,
+476.         use_decimal=use_decimal, allow_nan=allow_nan,
+477.         array_hook=array_hook, **kw)
+478. 
+479. 
+480. def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
+481.         parse_int=None, parse_constant=None, object_pairs_hook=None,
+482.         use_decimal=True, allow_nan=False, array_hook=None, **kw):
+483.     """Deserialize ``s`` (a ``str`` or ``unicode`` instance containing a JSON
+484.     document) to a Python object.
+485. 
+486.     *encoding* determines the encoding used to interpret any
+487.     :class:`bytes` objects decoded by this instance (``'utf-8'`` by
+488.     default). It has no effect when decoding :class:`unicode` objects.
+489. 
+490.     *object_hook*, if specified, will be called with the result of every
+491.     JSON object decoded and its return value will be used in place of the
+492.     given :class:`dict`.  This can be used to provide custom
+493.     deserializations (e.g. to support JSON-RPC class hinting).
+494. 
+495.     *object_pairs_hook* is an optional function that will be called with
+496.     the result of any object literal decode with an ordered list of pairs.
+497.     The return value of *object_pairs_hook* will be used instead of the
+498.     :class:`dict`.  This feature can be used to implement custom decoders
+499.     that rely on the order that the key and value pairs are decoded (for
+500.     example, :func:`collections.OrderedDict` will remember the order of
+501.     insertion). If *object_hook* is also defined, the *object_pairs_hook*
+502.     takes priority.
+503. 
+504.     *parse_float*, if specified, will be called with the string of every
+505.     JSON float to be decoded.  By default, this is equivalent to
+506.     ``float(num_str)``. This can be used to use another datatype or parser
+507.     for JSON floats (e.g. :class:`decimal.Decimal`).
+508. 
+509.     *parse_int*, if specified, will be called with the string of every
+510.     JSON int to be decoded.  By default, this is equivalent to
+511.     ``int(num_str)``.  This can be used to use another datatype or parser
+512.     for JSON integers (e.g. :class:`float`).
+513. 
+514.     *allow_nan*, if True (default false), will allow the parser to
+515.     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``
+516.     and enable the use of the deprecated *parse_constant*.
+517. 
+518.     If *use_decimal* is true (default: ``True``) then it implies
+519.     parse_float=decimal.Decimal for parity with ``dump``.
+520. 
+521.     *parse_constant*, if specified, will be
+522.     called with one of the following strings: ``'-Infinity'``,
+523.     ``'Infinity'``, ``'NaN'``. Providing *parse_constant* acts as an
+524.     explicit opt-in for parsing these non-standard values, independent
+525.     of *allow_nan*.
+526. 
+527.     To use a custom ``JSONDecoder`` subclass, specify it with the ``cls``
+528.     kwarg. NOTE: You should use *object_hook* or *object_pairs_hook* instead
+529.     of subclassing whenever possible.
+530. 
+531.     """
+532.     if (cls is None and encoding is None and object_hook is None and
+533.             parse_int is None and parse_float is None and
+534.             parse_constant is None and object_pairs_hook is None
+535.             and array_hook is None
+536.             and not allow_nan and not kw):
+537.         if not use_decimal:
+538.             return _get_default_decoder().decode(s)
+539.         # use_decimal=True (default): need parse_float=Decimal
+540.     if cls is None:
+541.         cls = JSONDecoder
+542.     if object_hook is not None:
+543.         kw['object_hook'] = object_hook
+544.     if object_pairs_hook is not None:
+545.         kw['object_pairs_hook'] = object_pairs_hook
+546.     if array_hook is not None:
+547.         kw['array_hook'] = array_hook
+548.     if parse_float is not None:
+549.         kw['parse_float'] = parse_float
+550.     if parse_int is not None:
+551.         kw['parse_int'] = parse_int
+552.     if parse_constant is not None:
+553.         kw['parse_constant'] = parse_constant
+554.     if use_decimal:
+555.         if parse_float is not None and parse_float is not Decimal:
+556.             raise TypeError("use_decimal=True implies parse_float=Decimal")
+557.         kw['parse_float'] = Decimal
+558.     if allow_nan:
+559.         kw['allow_nan'] = True
+560.     return cls(encoding=encoding, **kw).decode(s)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 23s</sub>
+
+### ✅ `rg`
+
+**If \*use_decimal\* is true \(default: ``True``\)|If \*use_decimal\* is true \(default: ``False``\)**
+
+"If \*use_decimal\* is true \(default: ``True``\)|If \*use_decimal\* is true \(default: ``False``\)" (index.rst, simplejson/__init__.py)
+
+<details>
+<summary>6 matches</summary>
+
+```
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:214:    If *use_decimal* is true (default: ``True``) then decimal.Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:342:    If *use_decimal* is true (default: ``True``) then decimal.Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:458:    If *use_decimal* is true (default: ``True``) then it implies
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:518:    If *use_decimal* is true (default: ``True``) then it implies
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst:268:    If *use_decimal* is true (default: ``True``) then :class:`decimal.Decimal`
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst:419:    If *use_decimal* is true (default: ``False``) then *parse_float* is set to
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 23s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst (lines 250-280)
+
+<details>
+<summary>31 lines</summary>
+
+```
+250. 
+251.     .. versionchanged:: 3.15.0
+252.         ``encoding=None`` disables serializing :class:`bytes` by default in
+253.         Python 3.
+254. 
+255.     *default(obj)* is a function that should return a serializable version of
+256.     *obj* or raise :exc:`TypeError`. The default implementation always raises
+257.     :exc:`TypeError`.
+258. 
+259.     To use a custom :class:`JSONEncoder` subclass (e.g. one that overrides the
+260.     :meth:`default` method to serialize additional types), specify it with the
+261.     *cls* kwarg.
+262. 
+263.     .. note::
+264. 
+265.         Subclassing is not recommended. Use the *default* kwarg
+266.         or *for_json* instead. This is faster and more portable.
+267. 
+268.     If *use_decimal* is true (default: ``True``) then :class:`decimal.Decimal`
+269.     will be natively serialized to JSON with full precision.
+270. 
+271.     If *namedtuple_as_object* is true (default: ``True``),
+272.     objects with ``_asdict()`` methods will be encoded
+273.     as JSON objects.
+274. 
+275.     If *tuple_as_array* is true (default: ``True``),
+276.     :class:`tuple` (and subclasses) will be encoded as JSON arrays.
+277. 
+278.     If *iterable_as_array* is true (default: ``False``),
+279.     any object not in the above table that implements ``__iter__()``
+280.     will be encoded as a JSON array.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 27s</sub>
+
+### ✅ `rg`
+
+**use_decimal=True \(default\)|default: ``True``\) then it implies|default: ``False``\) then it implies**
+
+"use_decimal=True \(default\)|default: ``True``\) then it implies|default: ``False``\) then it implies" in *.{py,rst,txt}
+
+```
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:458:    If *use_decimal* is true (default: ``True``) then it implies
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:518:    If *use_decimal* is true (default: ``True``) then it implies
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py:539:        # use_decimal=True (default): need parse_float=Decimal
+```
+
+
+---
+
+<sub>⏱️ 1m 27s</sub>
+
+### ✅ `rg`
+
+**loads\(.*use_decimal|load\(.*use_decimal**
+
+"loads\(.*use_decimal|load\(.*use_decimal" in *.{py,rst}
+
+```
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/index.rst:82:    >>> json.loads('1.1', use_decimal=True) == Decimal('1.1')
+```
+
+
+---
+
+<sub>⏱️ 1m 37s</sub>
+
+### 💬 Copilot
+
+I’ve narrowed the fix to a single module: the decoder core is fine, so the right repair is to restore the top-level helper defaults and their docstrings without touching unrelated parsing logic.
+
+---
+
+<sub>⏱️ 1m 37s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py\n@@\n def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,\n         parse_int=None, parse_constant=None, object_pairs_hook=None,\n-        use_decimal=True, allow_nan=False, array_hook=None, **kw):\n+        use_decimal=False, allow_nan=False, array_hook=None, **kw):\n@@\n-    If *use_decimal* is true (default: ``True``) then it implies\n+    If *use_decimal* is true (default: ``False``) then it implies\n     parse_float=decimal.Decimal for parity with ``dump``.\n@@\n def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,\n         parse_int=None, parse_constant=None, object_pairs_hook=None,\n-        use_decimal=True, allow_nan=False, array_hook=None, **kw):\n+        use_decimal=False, allow_nan=False, array_hook=None, **kw):\n@@\n-    If *use_decimal* is true (default: ``True``) then it implies\n+    If *use_decimal* is true (default: ``False``) then it implies\n     parse_float=decimal.Decimal for parity with ``dump``.\n@@\n-        # use_decimal=True (default): need parse_float=Decimal\n+        # use_decimal=True: need parse_float=Decimal\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo/simplejson/__init__.py
+```
+
+
+---
+
+<sub>⏱️ 1m 49s</sub>
+
+### ✅ `bash`
+
+**Run targeted tests after fix**
+
+$ cd /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo && docker exec bugbash-d8cc447a bash -lc 'cd /repo && python3 -m pytest simplejson/tests/test_dump.py::TestDictEncodingPaths::test_mixed_value_types simplejson/tests/test_float.py::TestFloat::test_float_range simplejson/tests/test_float.py::TestFloat::test_floats -xvs'
+
+<details>
+<summary>11 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.0.3, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 3 items
+
+simplejson/tests/test_dump.py::TestDictEncodingPaths::test_mixed_value_types PASSED
+simplejson/tests/test_float.py::TestFloat::test_float_range PASSED
+simplejson/tests/test_float.py::TestFloat::test_floats PASSED
+
+============================== 3 passed in 0.02s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 49s</sub>
+
+### ✅ `bash`
+
+**Spot-check loads default and opt-in decimal**
+
+$ cd /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo && docker exec bugbash-d8cc447a bash -lc 'cd /repo && python3 - <<"PY"
+import simplejson
+value = simplejson.loads(simplejson.dumps({"float": 3.14}))
+print(type(value["float"]).__name__, value["float"])
+value_decimal = simplejson.loads("1.1", use_decimal=True)
+print(type(value_decimal).__name__, value_decimal)
+PY'
+
+```
+float 3.14
+Decimal 1.1
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 2m 1s</sub>
+
+### 💬 Copilot
+
+The behavior is back where it should be: default `loads` now yields native `float`, while `use_decimal=True` still opts into `Decimal`. I’m grabbing the final diff now.
+
+---
+
+<sub>⏱️ 2m 1s</sub>
+
+### ✅ `bash`
+
+**Show final patch**
+
+$ cd /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_gpt-5.4_e6uqk4jq/repo && git --no-pager diff
+
+<details>
+<summary>42 lines</summary>
+
+```diff
+diff --git a/simplejson/__init__.py b/simplejson/__init__.py
+index 0a83432..0c27a7b 100644
+--- a/simplejson/__init__.py
++++ b/simplejson/__init__.py
+@@ -420,7 +420,7 @@ _default_decoder = JSONDecoder()
+ 
+ def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
+         parse_int=None, parse_constant=None, object_pairs_hook=None,
+-        use_decimal=True, allow_nan=False, array_hook=None, **kw):
++        use_decimal=False, allow_nan=False, array_hook=None, **kw):
+     """Deserialize ``fp`` (a ``.read()``-supporting file-like object containing
+     a JSON document as `str` or `bytes`) to a Python object.
+ 
+@@ -455,7 +455,7 @@ def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
+     *allow_nan*, if True (default false), will allow the parser to
+     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``.
+ 
+-    If *use_decimal* is true (default: ``True``) then it implies
++    If *use_decimal* is true (default: ``False``) then it implies
+     parse_float=decimal.Decimal for parity with ``dump``.
+ 
+     *parse_constant*, if specified, will be
+@@ -479,7 +479,7 @@ def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
+ 
+ def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
+         parse_int=None, parse_constant=None, object_pairs_hook=None,
+-        use_decimal=True, allow_nan=False, array_hook=None, **kw):
++        use_decimal=False, allow_nan=False, array_hook=None, **kw):
+     """Deserialize ``s`` (a ``str`` or ``unicode`` instance containing a JSON
+     document) to a Python object.
+ 
+@@ -515,7 +515,7 @@ def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
+     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``
+     and enable the use of the deprecated *parse_constant*.
+ 
+-    If *use_decimal* is true (default: ``True``) then it implies
++    If *use_decimal* is true (default: ``False``) then it implies
+     parse_float=decimal.Decimal for parity with ``dump``.
+ 
+     *parse_constant*, if specified, will be
+@@ -536,7 +536,7 @@ def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
+             and not allow_nan and not kw):
+         if not use_decimal:
+             return _get_default_decoder().decode(s)
+-        # use_decimal=True (default): need parse_float=Decimal
++        # use_decimal=True: need parse_float=Decimal
+     if cls is None:
+         cls = JSONDecoder
+     if object_hook is not None:
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 2m 33s</sub>
+
+### 💬 Copilot
+
+Fixed the regression: `simplejson.load()` and `simplejson.loads()` now default back to native `float` decoding instead of implicitly forcing `Decimal`.
+
+The patch only updates `simplejson/__init__.py`:
+- restored `use_decimal=False` as the default for `load` and `loads`
+- corrected the `load`/`loads` docstrings to match that API contract
+- kept `use_decimal=True` working as the explicit opt-in path to `Decimal`
+
+**Final patch**
+```diff
+diff --git a/simplejson/__init__.py b/simplejson/__init__.py
+index 0a83432..0c27a7b 100644
+--- a/simplejson/__init__.py
++++ b/simplejson/__init__.py
+@@ -420,7 +420,7 @@ _default_decoder = JSONDecoder()
+ 
+ def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
+         parse_int=None, parse_constant=None, object_pairs_hook=None,
+-        use_decimal=True, allow_nan=False, array_hook=None, **kw):
++        use_decimal=False, allow_nan=False, array_hook=None, **kw):
+     """Deserialize ``fp`` (a ``.read()``-supporting file-like object containing
+     a JSON document as `str` or `bytes`) to a Python object.
+ 
+@@ -455,7 +455,7 @@ def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
+     *allow_nan*, if True (default false), will allow the parser to
+     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``.
+ 
+-    If *use_decimal* is true (default: ``True``) then it implies
++    If *use_decimal* is true (default: ``False``) then it implies
+     parse_float=decimal.Decimal for parity with ``dump``.
+ 
+     *parse_constant*, if specified, will be
+@@ -479,7 +479,7 @@ def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
+ 
+ def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
+         parse_int=None, parse_constant=None, object_pairs_hook=None,
+-        use_decimal=True, allow_nan=False, array_hook=None, **kw):
++        use_decimal=False, allow_nan=False, array_hook=None, **kw):
+     """Deserialize ``s`` (a ``str`` or ``unicode`` instance containing a JSON
+     document) to a Python object.
+ 
+@@ -515,7 +515,7 @@ def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
+     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``
+     and enable the use of the deprecated *parse_constant*.
+ 
+-    If *use_decimal* is true (default: ``True``) then it implies
++    If *use_decimal* is true (default: ``False``) then it implies
+     parse_float=decimal.Decimal for parity with ``dump``.
+ 
+     *parse_constant*, if specified, will be
+@@ -536,7 +536,7 @@ def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
+             and not allow_nan and not kw):
+         if not use_decimal:
+             return _get_default_decoder().decode(s)
+-        # use_decimal=True (default): need parse_float=Decimal
++        # use_decimal=True: need parse_float=Decimal
+     if cls is None:
+         cls = JSONDecoder
+     if object_hook is not None:
+```
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
