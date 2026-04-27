@@ -1,0 +1,893 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `04654488-497c-4f32-b14e-2c8b4daf8505`  
+> - **Started:** 4/27/2026, 12:49:21 PM  
+> - **Duration:** 1m 28s  
+> - **Exported:** 4/27/2026, 12:50:50 PM  
+
+---
+
+<sub>⏱️ 2s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_36ecab28.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_36ecab28.txt.**
+
+/tmp/prompt_36ecab28.txt
+
+<details>
+<summary>66 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: simplejson/simplejson
+7. - Local repo: /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo  (read & edit files here)
+8. - Docker container: bugbash-2fa3e3eb  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## Numbers coming back as Decimal after upgrading simplejson
+12. 
+13. **Description**
+14. 
+15. After upgrading simplejson to the latest version, my application broke in several places. It seems like loading JSON with floating point numbers now returns some kind of high-precision decimal type instead of regular Python floats.
+16. 
+17. I first noticed this when our test suite started failing — we have integration tests that round-trip data through JSON (dump then load) and compare the result. Everything was working fine on the previous release. After upgrading today, any JSON document containing decimal numbers comes back as a different type. Comparisons like `result == original_data` now fail even though the numeric values look the same.
+18. 
+19. The downstream impact is pretty bad:
+20. - Our data pipeline does arithmetic on the loaded values and now throws TypeErrors because you apparently can't mix these decimal objects with regular floats in numpy
+21. - Our API response validation is failing because the deserialized numbers don't match the expected types
+22. - CI is completely red across three different projects
+23. 
+24. **Environment**
+25. - Python 3.12.3
+26. - simplejson latest (just pip installed today)
+27. - Ubuntu 22.04
+28. - Also reproduced on macOS with Python 3.11
+29. 
+30. **Steps to Reproduce**
+31. 
+32. Basically just load any JSON that has a float in it. The returned values are no longer plain floats. I think something might have changed in how the library initializes its number parsing — maybe a dependency on the `decimal` module got pulled in somehow?
+33. 
+34. **My guess**
+35. 
+36. I'm wondering if this is related to some locale or encoding change, or maybe a new dependency version that changed how numbers are parsed? We haven't changed anything on our end — literally just bumped the simplejson version. Could there be a compatibility issue with newer Python versions? I saw some chatter about Python 3.12 changing something with number handling but I'm not sure if that's related.
+37. 
+38. It would be great if there was at least a deprecation warning before changing the return types — this broke a lot of downstream code silently.
+39. 
+40. ## Setup (if needed)
+41. ```bash
+42. docker exec bugbash-2fa3e3eb bash -c "cd /repo && pip install -e ."
+43. ```
+44. 
+45. ## Testing
+46. Files are bind-mounted — edits in /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo are immediately visible
+47. in the container. No sync step is needed.
+48. ```bash
+49. docker exec bugbash-2fa3e3eb bash -c "cd /repo && python3 -m pytest simplejson/tests/test_dump.py::TestDictEncodingPaths::test_mixed_value_types simplejson/tests/test_float.py::TestFloat::test_float_range simplejson/tests/test_float.py::TestFloat::test_floats -xvs"
+50. ```
+51. 
+52. ## Workflow
+53. 1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo.
+54.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+55. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+56. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo.
+57. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+58.    docker exec bugbash-2fa3e3eb bash -c "cd /repo && python3 -m pytest simplejson/tests/test_dump.py::TestDictEncodingPaths::test_mixed_value_types simplejson/tests/test_float.py::TestFloat::test_float_range simplejson/tests/test_float.py::TestFloat::test_floats -xvs"
+59. 5. **Iterate** until all tests pass.
+60. 6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo && git diff` to output the final patch.
+61. 
+62. IMPORTANT:
+63. - Only modify files necessary to fix the bug.
+64. - Do NOT refactor or change unrelated code.
+65. - Ensure ALL existing tests still pass.
+66.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 10s</sub>
+
+### ✅ `glob`
+
+**simplejson/*.py**
+
+"simplejson/*.py"
+
+<details>
+<summary>9 matches</summary>
+
+```
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/ordered_dict.py
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/errors.py
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/raw_json.py
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/compat.py
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/scanner.py
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/tool.py
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/decoder.py
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/encoder.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 13s</sub>
+
+### ✅ `grep`
+
+**use_decimal**
+
+"use_decimal" (simplejson/__init__.py)
+
+<details>
+<summary>17 matches</summary>
+
+```
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:176:         encoding='utf-8', default=None, use_decimal=True,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:214:    If *use_decimal* is true (default: ``True``) then decimal.Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:265:        encoding == 'utf-8' and default is None and use_decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:279:            default=default, use_decimal=use_decimal,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:298:          encoding='utf-8', default=None, use_decimal=True,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:342:    If *use_decimal* is true (default: ``True``) then decimal.Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:391:        encoding == 'utf-8' and default is None and use_decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:405:        use_decimal=use_decimal,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:423:        use_decimal=True, allow_nan=False, array_hook=None, **kw):
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:458:    If *use_decimal* is true (default: ``True``) then it implies
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:476:        use_decimal=use_decimal, allow_nan=allow_nan,
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:482:        use_decimal=True, allow_nan=False, array_hook=None, **kw):
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:518:    If *use_decimal* is true (default: ``True``) then it implies
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:537:        if not use_decimal:
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:539:        # use_decimal=True (default): need parse_float=Decimal
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:554:    if use_decimal:
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py:556:            raise TypeError("use_decimal=True implies parse_float=Decimal")
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 13s</sub>
+
+### ✅ `grep`
+
+**use_decimal**
+
+"use_decimal" (simplejson/decoder.py)
+
+```
+No matches found.
+```
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py (lines 170-230)
+
+<details>
+<summary>61 lines</summary>
+
+```
+170.         _default_decoder = JSONDecoder()
+171.         _decoder_generation = _speedups_generation
+172.     return _default_decoder
+173. 
+174. def dump(obj, fp, skipkeys=False, ensure_ascii=True, check_circular=True,
+175.          allow_nan=False, cls=None, indent=None, separators=None,
+176.          encoding='utf-8', default=None, use_decimal=True,
+177.          namedtuple_as_object=True, tuple_as_array=True,
+178.          bigint_as_string=False, sort_keys=False, item_sort_key=None,
+179.          for_json=False, ignore_nan=False, int_as_string_bitcount=None,
+180.          iterable_as_array=False, **kw):
+181.     """Serialize ``obj`` as a JSON formatted stream to ``fp`` (a
+182.     ``.write()``-supporting file-like object).
+183. 
+184.     If *skipkeys* is true then ``dict`` keys that are not basic types
+185.     (``str``, ``int``, ``long``, ``float``, ``bool``, ``None``)
+186.     will be skipped instead of raising a ``TypeError``.
+187. 
+188.     If *ensure_ascii* is false (default: ``True``), then the output may
+189.     contain non-ASCII characters, so long as they do not need to be escaped
+190.     by JSON. When it is true, all non-ASCII characters are escaped.
+191. 
+192.     If *allow_nan* is true (default: ``False``), then out of range ``float``
+193.     values (``nan``, ``inf``, ``-inf``) will be serialized to
+194.     their JavaScript equivalents (``NaN``, ``Infinity``, ``-Infinity``)
+195.     instead of raising a ValueError. See
+196.     *ignore_nan* for ECMA-262 compliant behavior.
+197. 
+198.     If *indent* is a string, then JSON array elements and object members
+199.     will be pretty-printed with a newline followed by that string repeated
+200.     for each level of nesting. ``None`` (the default) selects the most compact
+201.     representation without any newlines.
+202. 
+203.     If specified, *separators* should be an
+204.     ``(item_separator, key_separator)`` tuple.  The default is ``(', ', ': ')``
+205.     if *indent* is ``None`` and ``(',', ': ')`` otherwise.  To get the most
+206.     compact JSON representation, you should specify ``(',', ':')`` to eliminate
+207.     whitespace.
+208. 
+209.     *encoding* is the character encoding for str instances, default is UTF-8.
+210. 
+211.     *default(obj)* is a function that should return a serializable version
+212.     of obj or raise ``TypeError``. The default simply raises ``TypeError``.
+213. 
+214.     If *use_decimal* is true (default: ``True``) then decimal.Decimal
+215.     will be natively serialized to JSON with full precision.
+216. 
+217.     If *namedtuple_as_object* is true (default: ``True``),
+218.     :class:`tuple` subclasses with ``_asdict()`` methods will be encoded
+219.     as JSON objects.
+220. 
+221.     If *tuple_as_array* is true (default: ``True``),
+222.     :class:`tuple` (and subclasses) will be encoded as JSON arrays.
+223. 
+224.     If *iterable_as_array* is true (default: ``False``),
+225.     any object not in the above table that implements ``__iter__()``
+226.     will be encoded as a JSON array.
+227. 
+228.     If *bigint_as_string* is true (default: ``False``), ints 2**53 and higher
+229.     or lower than -2**53 will be encoded as strings. This is to avoid the
+230.     rounding that happens in Javascript otherwise. Note that this is still a
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py (lines 290-360)
+
+<details>
+<summary>71 lines</summary>
+
+```
+290.     # could accelerate with writelines in some versions of Python, at
+291.     # a debuggability cost
+292.     for chunk in iterable:
+293.         fp.write(chunk)
+294. 
+295. 
+296. def dumps(obj, skipkeys=False, ensure_ascii=True, check_circular=True,
+297.           allow_nan=False, cls=None, indent=None, separators=None,
+298.           encoding='utf-8', default=None, use_decimal=True,
+299.           namedtuple_as_object=True, tuple_as_array=True,
+300.           bigint_as_string=False, sort_keys=False, item_sort_key=None,
+301.           for_json=False, ignore_nan=False, int_as_string_bitcount=None,
+302.           iterable_as_array=False, **kw):
+303.     """Serialize ``obj`` to a JSON formatted ``str``.
+304. 
+305.     If ``skipkeys`` is true then ``dict`` keys that are not basic types
+306.     (``str``, ``int``, ``long``, ``float``, ``bool``, ``None``)
+307.     will be skipped instead of raising a ``TypeError``.
+308. 
+309.     If *ensure_ascii* is false (default: ``True``), then the output may
+310.     contain non-ASCII characters, so long as they do not need to be escaped
+311.     by JSON. When it is true, all non-ASCII characters are escaped.
+312. 
+313.     If ``check_circular`` is false, then the circular reference check
+314.     for container types will be skipped and a circular reference will
+315.     result in an ``OverflowError`` (or worse).
+316. 
+317.     If *allow_nan* is true (default: ``False``), then out of range ``float``
+318.     values (``nan``, ``inf``, ``-inf``) will be serialized to
+319.     their JavaScript equivalents (``NaN``, ``Infinity``, ``-Infinity``)
+320.     instead of raising a ValueError. See
+321.     *ignore_nan* for ECMA-262 compliant behavior.
+322. 
+323.     If ``indent`` is a string, then JSON array elements and object members
+324.     will be pretty-printed with a newline followed by that string repeated
+325.     for each level of nesting. ``None`` (the default) selects the most compact
+326.     representation without any newlines. For backwards compatibility with
+327.     versions of simplejson earlier than 2.1.0, an integer is also accepted
+328.     and is converted to a string with that many spaces.
+329. 
+330.     If specified, ``separators`` should be an
+331.     ``(item_separator, key_separator)`` tuple.  The default is ``(', ', ': ')``
+332.     if *indent* is ``None`` and ``(',', ': ')`` otherwise.  To get the most
+333.     compact JSON representation, you should specify ``(',', ':')`` to eliminate
+334.     whitespace.
+335. 
+336.     ``encoding`` is the character encoding for bytes instances, default is
+337.     UTF-8.
+338. 
+339.     ``default(obj)`` is a function that should return a serializable version
+340.     of obj or raise TypeError. The default simply raises TypeError.
+341. 
+342.     If *use_decimal* is true (default: ``True``) then decimal.Decimal
+343.     will be natively serialized to JSON with full precision.
+344. 
+345.     If *namedtuple_as_object* is true (default: ``True``),
+346.     :class:`tuple` subclasses with ``_asdict()`` methods will be encoded
+347.     as JSON objects.
+348. 
+349.     If *tuple_as_array* is true (default: ``True``),
+350.     :class:`tuple` (and subclasses) will be encoded as JSON arrays.
+351. 
+352.     If *iterable_as_array* is true (default: ``False``),
+353.     any object not in the above table that implements ``__iter__()``
+354.     will be encoded as a JSON array.
+355. 
+356.     If *bigint_as_string* is true (not the default), ints 2**53 and higher
+357.     or lower than -2**53 will be encoded as strings. This is to avoid the
+358.     rounding that happens in Javascript otherwise.
+359. 
+360.     If *int_as_string_bitcount* is a positive number (n), then int of size
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py (lines 415-560)
+
+<details>
+<summary>146 lines</summary>
+
+```
+415.         **kw).encode(obj)
+416. 
+417. 
+418. _default_decoder = JSONDecoder()
+419. 
+420. 
+421. def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
+422.         parse_int=None, parse_constant=None, object_pairs_hook=None,
+423.         use_decimal=True, allow_nan=False, array_hook=None, **kw):
+424.     """Deserialize ``fp`` (a ``.read()``-supporting file-like object containing
+425.     a JSON document as `str` or `bytes`) to a Python object.
+426. 
+427.     *encoding* determines the encoding used to interpret any
+428.     `bytes` objects decoded by this instance (``'utf-8'`` by
+429.     default). It has no effect when decoding `str` objects.
+430. 
+431.     *object_hook*, if specified, will be called with the result of every
+432.     JSON object decoded and its return value will be used in place of the
+433.     given :class:`dict`.  This can be used to provide custom
+434.     deserializations (e.g. to support JSON-RPC class hinting).
+435. 
+436.     *object_pairs_hook* is an optional function that will be called with
+437.     the result of any object literal decode with an ordered list of pairs.
+438.     The return value of *object_pairs_hook* will be used instead of the
+439.     :class:`dict`.  This feature can be used to implement custom decoders
+440.     that rely on the order that the key and value pairs are decoded (for
+441.     example, :func:`collections.OrderedDict` will remember the order of
+442.     insertion). If *object_hook* is also defined, the *object_pairs_hook*
+443.     takes priority.
+444. 
+445.     *parse_float*, if specified, will be called with the string of every
+446.     JSON float to be decoded. By default, this is equivalent to
+447.     ``float(num_str)``. This can be used to use another datatype or parser
+448.     for JSON floats (e.g. :class:`decimal.Decimal`).
+449. 
+450.     *parse_int*, if specified, will be called with the string of every
+451.     JSON int to be decoded. By default, this is equivalent to
+452.     ``int(num_str)``.  This can be used to use another datatype or parser
+453.     for JSON integers (e.g. :class:`float`).
+454. 
+455.     *allow_nan*, if True (default false), will allow the parser to
+456.     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``.
+457. 
+458.     If *use_decimal* is true (default: ``True``) then it implies
+459.     parse_float=decimal.Decimal for parity with ``dump``.
+460. 
+461.     *parse_constant*, if specified, will be
+462.     called with one of the following strings: ``'-Infinity'``,
+463.     ``'Infinity'``, ``'NaN'``. Providing *parse_constant* acts as an
+464.     explicit opt-in for parsing these non-standard values, independent
+465.     of *allow_nan*.
+466. 
+467.     To use a custom ``JSONDecoder`` subclass, specify it with the ``cls``
+468.     kwarg. NOTE: You should use *object_hook* or *object_pairs_hook* instead
+469.     of subclassing whenever possible.
+470. 
+471.     """
+472.     return loads(fp.read(),
+473.         encoding=encoding, cls=cls, object_hook=object_hook,
+474.         parse_float=parse_float, parse_int=parse_int,
+475.         parse_constant=parse_constant, object_pairs_hook=object_pairs_hook,
+476.         use_decimal=use_decimal, allow_nan=allow_nan,
+477.         array_hook=array_hook, **kw)
+478. 
+479. 
+480. def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
+481.         parse_int=None, parse_constant=None, object_pairs_hook=None,
+482.         use_decimal=True, allow_nan=False, array_hook=None, **kw):
+483.     """Deserialize ``s`` (a ``str`` or ``unicode`` instance containing a JSON
+484.     document) to a Python object.
+485. 
+486.     *encoding* determines the encoding used to interpret any
+487.     :class:`bytes` objects decoded by this instance (``'utf-8'`` by
+488.     default). It has no effect when decoding :class:`unicode` objects.
+489. 
+490.     *object_hook*, if specified, will be called with the result of every
+491.     JSON object decoded and its return value will be used in place of the
+492.     given :class:`dict`.  This can be used to provide custom
+493.     deserializations (e.g. to support JSON-RPC class hinting).
+494. 
+495.     *object_pairs_hook* is an optional function that will be called with
+496.     the result of any object literal decode with an ordered list of pairs.
+497.     The return value of *object_pairs_hook* will be used instead of the
+498.     :class:`dict`.  This feature can be used to implement custom decoders
+499.     that rely on the order that the key and value pairs are decoded (for
+500.     example, :func:`collections.OrderedDict` will remember the order of
+501.     insertion). If *object_hook* is also defined, the *object_pairs_hook*
+502.     takes priority.
+503. 
+504.     *parse_float*, if specified, will be called with the string of every
+505.     JSON float to be decoded.  By default, this is equivalent to
+506.     ``float(num_str)``. This can be used to use another datatype or parser
+507.     for JSON floats (e.g. :class:`decimal.Decimal`).
+508. 
+509.     *parse_int*, if specified, will be called with the string of every
+510.     JSON int to be decoded.  By default, this is equivalent to
+511.     ``int(num_str)``.  This can be used to use another datatype or parser
+512.     for JSON integers (e.g. :class:`float`).
+513. 
+514.     *allow_nan*, if True (default false), will allow the parser to
+515.     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``
+516.     and enable the use of the deprecated *parse_constant*.
+517. 
+518.     If *use_decimal* is true (default: ``True``) then it implies
+519.     parse_float=decimal.Decimal for parity with ``dump``.
+520. 
+521.     *parse_constant*, if specified, will be
+522.     called with one of the following strings: ``'-Infinity'``,
+523.     ``'Infinity'``, ``'NaN'``. Providing *parse_constant* acts as an
+524.     explicit opt-in for parsing these non-standard values, independent
+525.     of *allow_nan*.
+526. 
+527.     To use a custom ``JSONDecoder`` subclass, specify it with the ``cls``
+528.     kwarg. NOTE: You should use *object_hook* or *object_pairs_hook* instead
+529.     of subclassing whenever possible.
+530. 
+531.     """
+532.     if (cls is None and encoding is None and object_hook is None and
+533.             parse_int is None and parse_float is None and
+534.             parse_constant is None and object_pairs_hook is None
+535.             and array_hook is None
+536.             and not allow_nan and not kw):
+537.         if not use_decimal:
+538.             return _get_default_decoder().decode(s)
+539.         # use_decimal=True (default): need parse_float=Decimal
+540.     if cls is None:
+541.         cls = JSONDecoder
+542.     if object_hook is not None:
+543.         kw['object_hook'] = object_hook
+544.     if object_pairs_hook is not None:
+545.         kw['object_pairs_hook'] = object_pairs_hook
+546.     if array_hook is not None:
+547.         kw['array_hook'] = array_hook
+548.     if parse_float is not None:
+549.         kw['parse_float'] = parse_float
+550.     if parse_int is not None:
+551.         kw['parse_int'] = parse_int
+552.     if parse_constant is not None:
+553.         kw['parse_constant'] = parse_constant
+554.     if use_decimal:
+555.         if parse_float is not None and parse_float is not Decimal:
+556.             raise TypeError("use_decimal=True implies parse_float=Decimal")
+557.         kw['parse_float'] = Decimal
+558.     if allow_nan:
+559.         kw['allow_nan'] = True
+560.     return cls(encoding=encoding, **kw).decode(s)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 31s</sub>
+
+### 💬 Copilot
+
+The bug is clear. The `use_decimal` parameter defaults to `True` in all four functions (`dump`, `dumps`, `load`, `loads`), but it should default to `False`. This causes all JSON floats to be decoded as `Decimal` instead of Python `float` by default.
+
+---
+
+<sub>⏱️ 31s</sub>
+
+### ✅ `edit`
+
+**edit the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py
+
+```
+File /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py updated with changes.
+```
+
+
+---
+
+<sub>⏱️ 38s</sub>
+
+### ✅ `edit`
+
+**edit the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py
+
+```
+File /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py updated with changes.
+```
+
+
+---
+
+<sub>⏱️ 38s</sub>
+
+### ✅ `edit`
+
+**edit the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py
+
+```
+File /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py updated with changes.
+```
+
+
+---
+
+<sub>⏱️ 38s</sub>
+
+### ✅ `edit`
+
+**edit the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py
+
+```
+File /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py updated with changes.
+```
+
+
+---
+
+<sub>⏱️ 52s</sub>
+
+### 💬 Copilot
+
+Also need to update the docstrings:
+
+---
+
+<sub>⏱️ 52s</sub>
+
+### ✅ `edit`
+
+**edit the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py
+
+```
+File /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py updated with changes.
+```
+
+
+---
+
+<sub>⏱️ 55s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py (lines 340-345)
+
+<details>
+<summary>6 lines</summary>
+
+```
+340.     of obj or raise TypeError. The default simply raises TypeError.
+341. 
+342.     If *use_decimal* is true (default: ``True``) then decimal.Decimal
+343.     will be natively serialized to JSON with full precision.
+344. 
+345.     If *namedtuple_as_object* is true (default: ``True``),
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 58s</sub>
+
+### ✅ `edit`
+
+**edit the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py
+
+```
+File /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py updated with changes.
+```
+
+
+---
+
+<sub>⏱️ 1m 0s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py (lines 455-465)
+
+<details>
+<summary>11 lines</summary>
+
+```
+455.     *allow_nan*, if True (default false), will allow the parser to
+456.     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``.
+457. 
+458.     If *use_decimal* is true (default: ``True``) then it implies
+459.     parse_float=decimal.Decimal for parity with ``dump``.
+460. 
+461.     *parse_constant*, if specified, will be
+462.     called with one of the following strings: ``'-Infinity'``,
+463.     ``'Infinity'``, ``'NaN'``. Providing *parse_constant* acts as an
+464.     explicit opt-in for parsing these non-standard values, independent
+465.     of *allow_nan*.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py (lines 515-525)
+
+<details>
+<summary>11 lines</summary>
+
+```
+515.     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``
+516.     and enable the use of the deprecated *parse_constant*.
+517. 
+518.     If *use_decimal* is true (default: ``True``) then it implies
+519.     parse_float=decimal.Decimal for parity with ``dump``.
+520. 
+521.     *parse_constant*, if specified, will be
+522.     called with one of the following strings: ``'-Infinity'``,
+523.     ``'Infinity'``, ``'NaN'``. Providing *parse_constant* acts as an
+524.     explicit opt-in for parsing these non-standard values, independent
+525.     of *allow_nan*.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 9s</sub>
+
+### ✅ `edit`
+
+**edit the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py
+
+```
+File /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py updated with changes.
+```
+
+
+---
+
+<sub>⏱️ 1m 14s</sub>
+
+### ✅ `edit`
+
+**edit the file at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py.**
+
+/tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py
+
+```
+File /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo/simplejson/__init__.py updated with changes.
+```
+
+
+---
+
+<sub>⏱️ 1m 19s</sub>
+
+### 💬 Copilot
+
+Now let's run the tests:
+
+---
+
+<sub>⏱️ 1m 20s</sub>
+
+### ✅ `bash`
+
+**Run tests to validate fix**
+
+$ docker exec bugbash-2fa3e3eb bash -c "cd /repo && python3 -m pytest simplejson/tests/test_dump.py::TestDictEncodingPaths::test_mixed_value_types simplejson/tests/test_float.py::TestFloat::test_float_range simplejson/tests/test_float.py::TestFloat::test_floats -xvs 2>&1"
+
+<details>
+<summary>11 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.0.3, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 3 items
+
+simplejson/tests/test_dump.py::TestDictEncodingPaths::test_mixed_value_types PASSED
+simplejson/tests/test_float.py::TestFloat::test_float_range PASSED
+simplejson/tests/test_float.py::TestFloat::test_floats PASSED
+
+============================== 3 passed in 0.03s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 24s</sub>
+
+### 💬 Copilot
+
+All 3 tests pass. Let me output the final patch:
+
+---
+
+<sub>⏱️ 1m 24s</sub>
+
+### ✅ `bash`
+
+**Show final patch**
+
+$ cd /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-sonnet-4.6_qcahf9j9/repo && git diff
+
+<details>
+<summary>63 lines</summary>
+
+```diff
+diff --git a/simplejson/__init__.py b/simplejson/__init__.py
+index 0a83432..3259629 100644
+--- a/simplejson/__init__.py
++++ b/simplejson/__init__.py
+@@ -173,7 +173,7 @@ def _get_default_decoder():
+ 
+ def dump(obj, fp, skipkeys=False, ensure_ascii=True, check_circular=True,
+          allow_nan=False, cls=None, indent=None, separators=None,
+-         encoding='utf-8', default=None, use_decimal=True,
++         encoding='utf-8', default=None, use_decimal=False,
+          namedtuple_as_object=True, tuple_as_array=True,
+          bigint_as_string=False, sort_keys=False, item_sort_key=None,
+          for_json=False, ignore_nan=False, int_as_string_bitcount=None,
+@@ -211,7 +211,7 @@ def dump(obj, fp, skipkeys=False, ensure_ascii=True, check_circular=True,
+     *default(obj)* is a function that should return a serializable version
+     of obj or raise ``TypeError``. The default simply raises ``TypeError``.
+ 
+-    If *use_decimal* is true (default: ``True``) then decimal.Decimal
++    If *use_decimal* is true (default: ``False``) then decimal.Decimal
+     will be natively serialized to JSON with full precision.
+ 
+     If *namedtuple_as_object* is true (default: ``True``),
+@@ -295,7 +295,7 @@ def dump(obj, fp, skipkeys=False, ensure_ascii=True, check_circular=True,
+ 
+ def dumps(obj, skipkeys=False, ensure_ascii=True, check_circular=True,
+           allow_nan=False, cls=None, indent=None, separators=None,
+-          encoding='utf-8', default=None, use_decimal=True,
++          encoding='utf-8', default=None, use_decimal=False,
+           namedtuple_as_object=True, tuple_as_array=True,
+           bigint_as_string=False, sort_keys=False, item_sort_key=None,
+           for_json=False, ignore_nan=False, int_as_string_bitcount=None,
+@@ -339,7 +339,7 @@ def dumps(obj, skipkeys=False, ensure_ascii=True, check_circular=True,
+     ``default(obj)`` is a function that should return a serializable version
+     of obj or raise TypeError. The default simply raises TypeError.
+ 
+-    If *use_decimal* is true (default: ``True``) then decimal.Decimal
++    If *use_decimal* is true (default: ``False``) then decimal.Decimal
+     will be natively serialized to JSON with full precision.
+ 
+     If *namedtuple_as_object* is true (default: ``True``),
+@@ -420,7 +420,7 @@ _default_decoder = JSONDecoder()
+ 
+ def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
+         parse_int=None, parse_constant=None, object_pairs_hook=None,
+-        use_decimal=True, allow_nan=False, array_hook=None, **kw):
++        use_decimal=False, allow_nan=False, array_hook=None, **kw):
+     """Deserialize ``fp`` (a ``.read()``-supporting file-like object containing
+     a JSON document as `str` or `bytes`) to a Python object.
+ 
+@@ -455,7 +455,7 @@ def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
+     *allow_nan*, if True (default false), will allow the parser to
+     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``.
+ 
+-    If *use_decimal* is true (default: ``True``) then it implies
++    If *use_decimal* is true (default: ``False``) then it implies
+     parse_float=decimal.Decimal for parity with ``dump``.
+ 
+     *parse_constant*, if specified, will be
+@@ -479,7 +479,7 @@ def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
+ 
+ def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
+         parse_int=None, parse_constant=None, object_pairs_hook=None,
+-        use_decimal=True, allow_nan=False, array_hook=None, **kw):
++        use_decimal=False, allow_nan=False, array_hook=None, **kw):
+     """Deserialize ``s`` (a ``str`` or ``unicode`` instance containing a JSON
+     document) to a Python object.
+ 
+@@ -515,7 +515,7 @@ def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
+     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``
+     and enable the use of the deprecated *parse_constant*.
+ 
+-    If *use_decimal* is true (default: ``True``) then it implies
++    If *use_decimal* is true (default: ``False``) then it implies
+     parse_float=decimal.Decimal for parity with ``dump``.
+ 
+     *parse_constant*, if specified, will be
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 28s</sub>
+
+### 💬 Copilot
+
+**Root cause**: `use_decimal` was accidentally set to `True` as the default in all four public API functions (`dump`, `dumps`, `load`, `loads`). This caused JSON floats to be decoded as `decimal.Decimal` objects instead of Python `float` by default.
+
+**Fix**: Changed `use_decimal=True` → `use_decimal=False` in all four function signatures and updated the docstrings to reflect the correct default. All 3 tests now pass.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
