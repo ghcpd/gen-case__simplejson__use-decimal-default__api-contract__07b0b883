@@ -1,0 +1,65 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: simplejson/simplejson
+- Local repo: /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-opus-4.6_3vcpmtxt/repo  (read & edit files here)
+- Docker container: bugbash-df4da989  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Numbers coming back as Decimal after upgrading simplejson
+
+**Description**
+
+After upgrading simplejson to the latest version, my application broke in several places. It seems like loading JSON with floating point numbers now returns some kind of high-precision decimal type instead of regular Python floats.
+
+I first noticed this when our test suite started failing — we have integration tests that round-trip data through JSON (dump then load) and compare the result. Everything was working fine on the previous release. After upgrading today, any JSON document containing decimal numbers comes back as a different type. Comparisons like `result == original_data` now fail even though the numeric values look the same.
+
+The downstream impact is pretty bad:
+- Our data pipeline does arithmetic on the loaded values and now throws TypeErrors because you apparently can't mix these decimal objects with regular floats in numpy
+- Our API response validation is failing because the deserialized numbers don't match the expected types
+- CI is completely red across three different projects
+
+**Environment**
+- Python 3.12.3
+- simplejson latest (just pip installed today)
+- Ubuntu 22.04
+- Also reproduced on macOS with Python 3.11
+
+**Steps to Reproduce**
+
+Basically just load any JSON that has a float in it. The returned values are no longer plain floats. I think something might have changed in how the library initializes its number parsing — maybe a dependency on the `decimal` module got pulled in somehow?
+
+**My guess**
+
+I'm wondering if this is related to some locale or encoding change, or maybe a new dependency version that changed how numbers are parsed? We haven't changed anything on our end — literally just bumped the simplejson version. Could there be a compatibility issue with newer Python versions? I saw some chatter about Python 3.12 changing something with number handling but I'm not sure if that's related.
+
+It would be great if there was at least a deprecation warning before changing the return types — this broke a lot of downstream code silently.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-df4da989 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-opus-4.6_3vcpmtxt/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-df4da989 bash -c "cd /repo && python3 -m pytest simplejson/tests/test_dump.py::TestDictEncodingPaths::test_mixed_value_types simplejson/tests/test_float.py::TestFloat::test_float_range simplejson/tests/test_float.py::TestFloat::test_floats -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-opus-4.6_3vcpmtxt/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-opus-4.6_3vcpmtxt/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-df4da989 bash -c "cd /repo && python3 -m pytest simplejson/tests/test_dump.py::TestDictEncodingPaths::test_mixed_value_types simplejson/tests/test_float.py::TestFloat::test_float_range simplejson/tests/test_float.py::TestFloat::test_floats -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__simplejson__use-decimal-default__api-contract__07b0b883_claude-opus-4.6_3vcpmtxt/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
