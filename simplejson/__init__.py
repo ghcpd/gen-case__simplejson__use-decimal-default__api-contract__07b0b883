@@ -173,7 +173,7 @@ def _get_default_decoder():
 
 def dump(obj, fp, skipkeys=False, ensure_ascii=True, check_circular=True,
          allow_nan=False, cls=None, indent=None, separators=None,
-         encoding='utf-8', default=None, use_decimal=True,
+         encoding='utf-8', default=None, use_decimal=False,
          namedtuple_as_object=True, tuple_as_array=True,
          bigint_as_string=False, sort_keys=False, item_sort_key=None,
          for_json=False, ignore_nan=False, int_as_string_bitcount=None,
@@ -211,7 +211,7 @@ def dump(obj, fp, skipkeys=False, ensure_ascii=True, check_circular=True,
     *default(obj)* is a function that should return a serializable version
     of obj or raise ``TypeError``. The default simply raises ``TypeError``.
 
-    If *use_decimal* is true (default: ``True``) then decimal.Decimal
+    If *use_decimal* is true (default: ``False``) then decimal.Decimal
     will be natively serialized to JSON with full precision.
 
     If *namedtuple_as_object* is true (default: ``True``),
@@ -295,7 +295,7 @@ def dump(obj, fp, skipkeys=False, ensure_ascii=True, check_circular=True,
 
 def dumps(obj, skipkeys=False, ensure_ascii=True, check_circular=True,
           allow_nan=False, cls=None, indent=None, separators=None,
-          encoding='utf-8', default=None, use_decimal=True,
+          encoding='utf-8', default=None, use_decimal=False,
           namedtuple_as_object=True, tuple_as_array=True,
           bigint_as_string=False, sort_keys=False, item_sort_key=None,
           for_json=False, ignore_nan=False, int_as_string_bitcount=None,
@@ -339,7 +339,7 @@ def dumps(obj, skipkeys=False, ensure_ascii=True, check_circular=True,
     ``default(obj)`` is a function that should return a serializable version
     of obj or raise TypeError. The default simply raises TypeError.
 
-    If *use_decimal* is true (default: ``True``) then decimal.Decimal
+    If *use_decimal* is true (default: ``False``) then decimal.Decimal
     will be natively serialized to JSON with full precision.
 
     If *namedtuple_as_object* is true (default: ``True``),
@@ -420,7 +420,7 @@ _default_decoder = JSONDecoder()
 
 def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
         parse_int=None, parse_constant=None, object_pairs_hook=None,
-        use_decimal=True, allow_nan=False, array_hook=None, **kw):
+        use_decimal=False, allow_nan=False, array_hook=None, **kw):
     """Deserialize ``fp`` (a ``.read()``-supporting file-like object containing
     a JSON document as `str` or `bytes`) to a Python object.
 
@@ -455,7 +455,7 @@ def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
     *allow_nan*, if True (default false), will allow the parser to
     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``.
 
-    If *use_decimal* is true (default: ``True``) then it implies
+    If *use_decimal* is true (default: ``False``) then it implies
     parse_float=decimal.Decimal for parity with ``dump``.
 
     *parse_constant*, if specified, will be
@@ -479,7 +479,7 @@ def load(fp, encoding=None, cls=None, object_hook=None, parse_float=None,
 
 def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
         parse_int=None, parse_constant=None, object_pairs_hook=None,
-        use_decimal=True, allow_nan=False, array_hook=None, **kw):
+        use_decimal=False, allow_nan=False, array_hook=None, **kw):
     """Deserialize ``s`` (a ``str`` or ``unicode`` instance containing a JSON
     document) to a Python object.
 
@@ -515,7 +515,7 @@ def loads(s, encoding=None, cls=None, object_hook=None, parse_float=None,
     accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``
     and enable the use of the deprecated *parse_constant*.
 
-    If *use_decimal* is true (default: ``True``) then it implies
+    If *use_decimal* is true (default: ``False``) then it implies
     parse_float=decimal.Decimal for parity with ``dump``.
 
     *parse_constant*, if specified, will be
